@@ -1,6 +1,9 @@
+"""Clases de vehículos, celdas y registros del parqueadero."""
 from datetime import datetime
 
 class Vehiculo:
+    """Representa un vehículo que ingresa al parqueadero."""
+
     def __init__(self, placa):
         self.__placa = ""
         self.__hora_entrada = None
@@ -31,13 +34,17 @@ class Vehiculo:
         return 0
 
     def minutos_hasta(self, hora_salida):
+        """Devuelve los minutos enteros transcurridos desde la entrada hasta hora_salida."""
         diferencia = hora_salida - self.__hora_entrada
         return int(diferencia.total_seconds() // 60)
 
     def calcular_tarifa(self, minutos, politica, hora_salida):
+        """Calcula el cobro usando la política indicada y la tarifa base del vehículo."""
         return politica.calcular(minutos, self.tarifa_base(), hora_salida)
 
 class Automovil(Vehiculo):
+    """Vehículo tipo automóvil con tarifa base por defecto."""
+
     def tipo(self):
         return "Automovil"
 
@@ -45,6 +52,8 @@ class Automovil(Vehiculo):
         return 3000
 
 class Motocicleta(Vehiculo):
+    """Vehículo tipo motocicleta con tarifa base por defecto."""
+
     def tipo(self):
         return "Motocicleta"
 
@@ -52,6 +61,8 @@ class Motocicleta(Vehiculo):
         return 1500
 
 class Celda:
+    """Espacio del parqueadero asignado a una zona y tipo de vehículo."""
+
     def __init__(self, id_celda, zona, tipo_permitido):
         self.__id = id_celda
         self.__zona = zona
@@ -81,6 +92,7 @@ class Celda:
         return self.__tipo_permitido == tipo
 
     def ocupar(self, placa):
+        """Asigna la placa a la celda y devuelve True, o False si no está libre."""
         if self.esta_libre():
             self.__placa_ocupante = placa
             return True
@@ -91,6 +103,7 @@ class Celda:
         self.__placa_ocupante = ""
 
     def desactivar(self):
+        """Desactiva la celda y devuelve True, o False si está ocupada."""
         if self.__placa_ocupante == "":
             self.__activa = False
             return True
@@ -98,6 +111,8 @@ class Celda:
         return False
 
 class Registro:
+    """Ticket de ingreso y salida de un vehículo en el parqueadero."""
+
     def __init__(self, numero_ticket, placa, tipo, celda, hora_entrada):
         self.__numero_ticket = numero_ticket
         self.__placa = placa
