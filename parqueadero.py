@@ -1,3 +1,4 @@
+"""Lógica principal del parqueadero: entradas, salidas, tarifas y celdas."""
 from datetime import datetime
 
 from modelos import Automovil, Motocicleta, Celda, Registro
@@ -44,16 +45,27 @@ class Parqueadero:
             self.__aplicar(self.__almacen.estado_inicial())
 
     def guardar(self):
+        celdas = []
+        for c in self.__celdas:
+            celdas.append({
+                "id": c.get_id(),
+                "zona": c.get_zona(),
+                "tipo_permitido": c.get_tipo_permitido(),
+                "activa": c.get_activa(),
+                "placa": c.get_placa_ocupante(),
+            })
+        activos = []
+        for r in self.__activos:
+            activos.append(self.__registro_a_dict(r))
+        historial = []
+        for r in self.__historial:
+            historial.append(self.__registro_a_dict(r))
         datos = {
             "politica_activa": self.__clave_politica(),
             "tarifas": dict(self.__tarifas),
-            "celdas": [{"id": c.get_id(), "zona": c.get_zona(),
-                        "tipo_permitido": c.get_tipo_permitido(),
-                        "activa": c.get_activa(),
-                        "placa": c.get_placa_ocupante()}
-                       for c in self.__celdas],
-            "activos": [self.__registro_a_dict(r) for r in self.__activos],
-            "historial": [self.__registro_a_dict(r) for r in self.__historial],
+            "celdas": celdas,
+            "activos": activos,
+            "historial": historial,
             "contador_tickets": self.__contador,
         }
         return self.__almacen.guardar(datos)
@@ -151,8 +163,11 @@ class Parqueadero:
 
     def ingresos_del_dia(self):
         hoy = datetime.now().date()
-        return sum(r.get_monto() for r in self.__historial
-                   if r.get_hora_salida().date() == hoy)
+        total = 0
+        for r in self.__historial:
+            if r.get_hora_salida().date() == hoy:
+                total += r.get_monto()
+        return total
 
     def buscar_activo(self, texto):
         texto = str(texto).strip()
@@ -168,6 +183,7 @@ class Parqueadero:
     # Entradas y salidas
     # ------------------------------------------------------------
     def registrar_entrada(self, placa, tipo):
+        """Devuelve (True, registro) si la entrada se registró, o (False, mensaje) si no."""
         if placa is None or placa == "" or " " in placa:
             return False, "La placa no puede estar vacía ni contener espacios."
         placa = placa.upper()
@@ -191,6 +207,7 @@ class Parqueadero:
         return self.__cobro_en(r, datetime.now())
 
     def registrar_salida(self, r):
+        """Devuelve (True, registro) si la salida se registró, o (False, mensaje) si no."""
         if r not in self.__activos:
             return False, "Ese vehículo ya no está en el parqueadero."
         ahora = datetime.now()
@@ -219,6 +236,7 @@ class Parqueadero:
     # Administración
     # ------------------------------------------------------------
     def editar_tarifa(self, tipo, valor):
+        """Devuelve (True, valor) si se actualizó la tarifa, o (False, mensaje) si no."""
         if tipo not in self.__tarifas:
             return False, "El tipo de vehículo no es válido."
         if isinstance(valor, bool) or not isinstance(valor, int) or valor <= 0:
@@ -227,6 +245,7 @@ class Parqueadero:
         return True, valor
 
     def cambiar_politica(self, estrategia):
+        """Devuelve (True, estrategia) si se cambió la política, o (False, mensaje) si no."""
         if not isinstance(estrategia, EstrategiaCobro) or \
                 type(estrategia) not in POLITICAS.values():
             return False, "La política de cobro no es válida."
@@ -234,14 +253,20 @@ class Parqueadero:
         return True, estrategia
 
     def agregar_celda(self, zona):
+        """Devuelve (True, celda) si se agregó la celda, o (False, mensaje) si no."""
         if zona not in ZONAS:
             return False, "La zona debe ser A (automóviles) o M (motocicletas)."
-        nuevo_id = max([c.get_id() for c in self.__celdas] + [0]) + 1
+        mayor_id = 0
+        for c in self.__celdas:
+            if c.get_id() > mayor_id:
+                mayor_id = c.get_id()
+        nuevo_id = mayor_id + 1
         c = Celda(nuevo_id, zona, ZONAS[zona])
         self.__celdas.append(c)
         return True, c
 
     def desactivar_celda(self, id_celda):
+        """Devuelve (True, celda) si se desactivó la celda, o (False, mensaje) si no."""
         for c in self.__celdas:
             if c.get_id() == id_celda:
                 if not c.get_activa():
