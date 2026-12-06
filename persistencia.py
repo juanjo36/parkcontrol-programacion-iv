@@ -1,10 +1,10 @@
+"""Lectura y escritura de parkcontrol.json. No conoce las reglas del negocio."""
 import json
 import os
-import shutil
 
 
 class AlmacenJSON:
-    """Lee y escribe parkcontrol.json. No conoce las reglas del negocio."""
+    """Guarda y carga el estado completo del parqueadero."""
 
     CLAVES = ["politica_activa", "tarifas", "celdas", "activos",
               "historial", "contador_tickets"]
@@ -19,7 +19,7 @@ class AlmacenJSON:
         return os.path.exists(self.__ruta)
 
     def estado_inicial(self):
-        # Una celda de cada tipo y tarifas por defecto
+        """Estado de un parqueadero nuevo: una celda de cada tipo y tarifas por defecto."""
         return {
             "politica_activa": "minutos",
             "tarifas": {"Automovil": 3000, "Motocicleta": 1500},
@@ -53,41 +53,23 @@ class AlmacenJSON:
             datos = self.estado_inicial()
             self.guardar(datos)
             return datos
-
         try:
             with open(self.__ruta, "r", encoding="utf-8") as archivo:
                 datos = json.load(archivo)
         except (ValueError, OSError):
             datos = None
-
-        if datos is None:
-            print("Aviso: parkcontrol.json está vacío o dañado, "
-                  "se usa el estado inicial.")
-            self.__respaldar()
-            return self.estado_inicial()
         if not self.estado_valido(datos):
-            print("Aviso: a parkcontrol.json le faltan datos, "
+            print("Aviso: parkcontrol.json esta vacio, danado o incompleto, "
                   "se usa el estado inicial.")
-            self.__respaldar()
             return self.estado_inicial()
         return datos
 
     def guardar(self, datos):
-        """Escribe primero en un temporal para no dañar el archivo."""
-        temporal = self.__ruta + ".tmp"
+        """Escribe el estado completo en parkcontrol.json."""
         try:
-            with open(temporal, "w", encoding="utf-8") as archivo:
+            with open(self.__ruta, "w", encoding="utf-8") as archivo:
                 json.dump(datos, archivo, indent=2, ensure_ascii=False)
-            os.replace(temporal, self.__ruta)
             return True
         except OSError:
             print("No se pudo guardar parkcontrol.json")
             return False
-
-    def __respaldar(self):
-        # Copia del archivo problemático (el .gitignore ya ignora *.json.bak)
-        try:
-            if os.path.getsize(self.__ruta) > 0:
-                shutil.copy(self.__ruta, self.__ruta + ".bak")
-        except OSError:
-            pass
