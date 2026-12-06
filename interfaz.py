@@ -4,9 +4,7 @@ from datetime import datetime
 
 from estrategias import (TarifaPorMinutos, TarifaPlana,TarifaNocturna, TarifaConvenio)
 
-# ----------
-# | Estilo |
-# ----------
+#Estilo
 
 COLOR_FONDO = "#F2F5FA"
 COLOR_PRIMARIO = "#1B2A49"
@@ -40,9 +38,7 @@ POLITICAS = [
 NOMBRE_ZONA = {"A": "Zona A - Automóviles", "M": "Zona M - Motocicletas"}
 TIPOS = [("Automovil", "Automóvil"), ("Motocicleta", "Motocicleta")]
 
-# --------------
-# | Utilidades |
-# --------------
+#1. Utilidades
 
 def formato_pesos(valor):
     return "$ " + f"{int(valor):,}".replace(",", ".")
@@ -103,9 +99,7 @@ def tarjeta(master, **kwargs):
     return tk.Frame(master, bg=COLOR_TARJETA, highlightthickness=1, highlightbackground=COLOR_BORDE, **kwargs)
 #end def
 
-# -----------------
-# | Pantalla base |
-# -----------------
+#2. Pantalla Base
 
 class PantallaBase(tk.Frame): #Barra superior base para todas las pantallas
 
@@ -164,9 +158,7 @@ class PantallaBase(tk.Frame): #Barra superior base para todas las pantallas
     #end def
 #end class
 
-# -------------------
-# | Panel principal |
-# -------------------
+#3. Panel principal
 
 class PantallaPrincipal(PantallaBase):
 
@@ -252,10 +244,7 @@ class PantallaPrincipal(PantallaBase):
     #end def
 #end class
 
-
-# ---------------------------
-# | 9.2 Registro de entrada |
-# ---------------------------
+#4. Registro de entrada
 
 class PantallaEntrada(PantallaBase):
 
@@ -308,19 +297,16 @@ class PantallaEntrada(PantallaBase):
     def asignar(self):
         placa = self.var_placa.get().strip()
         if placa == "":
-            self.mostrar_mensaje(self.lbl_mensaje,
-                                 "La placa no puede estar vacía.")
+            self.mostrar_mensaje(self.lbl_mensaje, "La placa no puede estar vacía.")
             return
         #end if
         if " " in placa:
-            self.mostrar_mensaje(self.lbl_mensaje,
-                                 "La placa no puede contener espacios.")
+            self.mostrar_mensaje(self.lbl_mensaje, "La placa no puede contener espacios.")
             return
         #end if
 
         ok, dato = desempaquetar(
-            self.parqueadero.registrar_entrada(placa.upper(),
-                                               self.var_tipo.get()))
+            self.parqueadero.registrar_entrada(placa.upper(), self.var_tipo.get()))
         if not ok:
             self.mostrar_mensaje(self.lbl_mensaje, str(dato))
             return
@@ -331,10 +317,7 @@ class PantallaEntrada(PantallaBase):
         zona = self._zona_de(id_celda)
         self.lbl_ticket.config(
             fg=COLOR_TEXTO,
-            text=("Ticket N.° {}\nPlaca: {}\nCelda: {} (zona {})\n"
-                  "Hora de entrada: {}").format(
-                      dato.get_numero_ticket(), dato.get_placa(), id_celda,
-                      zona, formato_fecha(dato.get_hora_entrada())))
+            text=("Ticket N.° {}\nPlaca: {}\nCelda: {} (zona {})\n" "Hora de entrada: {}").format(dato.get_numero_ticket(), dato.get_placa(), id_celda, zona, formato_fecha(dato.get_hora_entrada())))
         self.mostrar_mensaje(self.lbl_mensaje, "Entrada registrada.", True)
         self.var_placa.set("")
         self.entry_placa.focus_set()
@@ -356,10 +339,7 @@ class PantallaEntrada(PantallaBase):
     #end def
 #end class
 
-
-# -------------------------------------
-# | 9.3 Salida y liquidacion de cobro |
-# -------------------------------------
+#5. Salida y liquidacion de cobro
 
 class PantallaSalida(PantallaBase):
 
@@ -387,13 +367,8 @@ class PantallaSalida(PantallaBase):
         self.liquidacion = tarjeta(self.cuerpo)
         self.liquidacion.pack(fill="x")
         tk.Frame(self.liquidacion, bg=COLOR_PRIMARIO, height=4).pack(fill="x")
-        tk.Label(self.liquidacion, text="LIQUIDACIÓN", bg=COLOR_TARJETA,
-                 fg=COLOR_PRIMARIO, font=F_SUBTITULO).pack(
-                     anchor="w", padx=24, pady=(12, 4))
-        self.lbl_detalle = tk.Label(
-            self.liquidacion, text="Busque un vehículo para ver el cobro.",
-            bg=COLOR_TARJETA, fg=COLOR_TEXTO_SUAVE, font=F_NORMAL,
-            justify="left", anchor="w")
+        tk.Label(self.liquidacion, text="LIQUIDACIÓN", bg=COLOR_TARJETA, fg=COLOR_PRIMARIO, font=F_SUBTITULO).pack(anchor="w", padx=24, pady=(12, 4))
+        self.lbl_detalle = tk.Label(self.liquidacion, text="Busque un vehículo para ver el cobro.", bg=COLOR_TARJETA, fg=COLOR_TEXTO_SUAVE, font=F_NORMAL, justify="left", anchor="w")
         self.lbl_detalle.pack(anchor="w", padx=24)
         self.lbl_valor = tk.Label(self.liquidacion, text="", bg=COLOR_TARJETA, fg=COLOR_ACENTO, font=(FUENTE, 28, "bold"))
         self.lbl_valor.pack(anchor="w", padx=24, pady=(6, 4))
@@ -455,9 +430,7 @@ class PantallaSalida(PantallaBase):
     #end def
 #end class
 
-# ----------------------
-# | 9.4 Administracion |
-# ----------------------
+#6. Administracion
 
 class PantallaAdmin(PantallaBase):
 
@@ -487,7 +460,6 @@ class PantallaAdmin(PantallaBase):
         Boton(pie, "Guardar cambios", self.guardar_cambios).pack(side="right")
     #end def
 
-    # --- secciones -------------------------------------------------------
     def _seccion(self, master, titulo):
         t = tarjeta(master)
         t.pack(fill="x", pady=6)
@@ -550,7 +522,6 @@ class PantallaAdmin(PantallaBase):
         self.tabla.pack(fill="both", expand=True, padx=(16, 0), pady=(0, 12))
     #end def
 
-    # --- acciones --------------------------------------------------------
     def _entero_positivo(self, texto):
         texto = texto.strip()
         if texto.isdigit() and int(texto) > 0:
@@ -641,12 +612,9 @@ class PantallaAdmin(PantallaBase):
     #end def
 #end class
 
+#7. Ventana principal de la aplicacion
 
-# --------------------------------------
-# | Ventana principal de la aplicacion |
-# --------------------------------------
 class Aplicacion(tk.Tk):
-    """Contiene las cuatro pantallas y permite cambiar entre ellas."""
 
     def __init__(self, parqueadero):
         super().__init__()

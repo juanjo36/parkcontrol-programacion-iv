@@ -4,10 +4,9 @@ import shutil
 
 
 class AlmacenJSON:
-    """Lee y escribe parkcontrol.json. No conoce las reglas del negocio."""
+    """Lee y escribe parkcontrol.json."""
 
-    CLAVES = ["politica_activa", "tarifas", "celdas", "activos",
-              "historial", "contador_tickets"]
+    CLAVES = ["politica_activa", "tarifas", "celdas", "activos", "historial", "contador_tickets"]
 
     def __init__(self, ruta="parkcontrol.json"):
         self.__ruta = ruta
@@ -85,7 +84,7 @@ class AlmacenJSON:
             return False
 
     def __respaldar(self):
-        # Copia del archivo problemático (el .gitignore ya ignora *.json.bak)
+        # Copia del archivo problemático
         try:
             if os.path.getsize(self.__ruta) > 0:
                 shutil.copy(self.__ruta, self.__ruta + ".bak")

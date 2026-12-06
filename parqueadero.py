@@ -1,8 +1,7 @@
 from datetime import datetime
 
 from modelos import Automovil, Motocicleta, Celda, Registro
-from estrategias import (EstrategiaCobro, TarifaPlana, TarifaPorMinutos,
-                         TarifaNocturna, TarifaConvenio)
+from estrategias import (EstrategiaCobro, TarifaPlana, TarifaPorMinutos,TarifaNocturna, TarifaConvenio)
 from persistencia import AlmacenJSON
 
 FORMATO_FECHA = "%Y-%m-%d %H:%M"
@@ -19,7 +18,6 @@ POLITICAS = {
 
 
 class Parqueadero:
-    """Lógica del negocio. No importa tkinter."""
 
     def __init__(self, ruta="parkcontrol.json"):
         self.__almacen = AlmacenJSON(ruta)
@@ -31,9 +29,6 @@ class Parqueadero:
         self.__contador = 1
         self.__aplicar(self.__almacen.estado_inicial())
 
-    # ------------------------------------------------------------
-    # Persistencia
-    # ------------------------------------------------------------
     def cargar(self):
         datos = self.__almacen.cargar()
         try:
@@ -117,9 +112,6 @@ class Parqueadero:
         self.__historial = historial
         self.__contador = contador
 
-    # ------------------------------------------------------------
-    # Consultas
-    # ------------------------------------------------------------
     def get_celdas(self):
         return list(self.__celdas)
 
@@ -164,9 +156,6 @@ class Parqueadero:
                 return r
         return None
 
-    # ------------------------------------------------------------
-    # Entradas y salidas
-    # ------------------------------------------------------------
     def registrar_entrada(self, placa, tipo):
         if placa is None or placa == "" or " " in placa:
             return False, "La placa no puede estar vacía ni contener espacios."
@@ -215,9 +204,6 @@ class Parqueadero:
             minutos, self.__tarifas[r.get_tipo()], ahora)
         return minutos, monto
 
-    # ------------------------------------------------------------
-    # Administración
-    # ------------------------------------------------------------
     def editar_tarifa(self, tipo, valor):
         if tipo not in self.__tarifas:
             return False, "El tipo de vehículo no es válido."
