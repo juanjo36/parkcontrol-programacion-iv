@@ -1,8 +1,10 @@
+"""Interfaz gráfica de ParkControl con tkinter."""
 import tkinter as tk
 from tkinter import ttk, messagebox
 from datetime import datetime
 
-from estrategias import (TarifaPorMinutos, TarifaPlana,TarifaNocturna, TarifaConvenio)
+from estrategias import (TarifaPorMinutos, TarifaPlana, TarifaNocturna,
+                         TarifaConvenio)
 
 # ----------
 # | Estilo |
@@ -44,70 +46,78 @@ TIPOS = [("Automovil", "Automóvil"), ("Motocicleta", "Motocicleta")]
 # | Utilidades |
 # --------------
 
+
 def formato_pesos(valor):
     return "$ " + f"{int(valor):,}".replace(",", ".")
-#end def
+
 
 def formato_fecha(valor):
     if isinstance(valor, datetime):
         return valor.strftime("%Y-%m-%d %H:%M")
-    #end if
     return str(valor)
-#end def
 
-def desempaquetar(resultado): #Respuesta de los metodos del parqueadero
+
+def desempaquetar(resultado):  # Respuesta de los metodos del parqueadero
     if isinstance(resultado, tuple) and len(resultado) == 2:
         return resultado
-    #end if
     if resultado is None or resultado is False:
         return False, "No se pudo completar la operación."
-    #end if
     return True, resultado
-#end def
+
 
 def id_de_celda(valor):
-    return valor.get_id() if hasattr(valor, "get_id") else valor
-#end def
+    if hasattr(valor, "get_id"):
+        return valor.get_id()
+    return valor
 
-class Boton(tk.Button): #Efecto al deslizar el mouse
-    def __init__(self, master, texto, comando, color=COLOR_ACENTO, hover=COLOR_ACENTO_OSCURO, **kwargs):
-        super().__init__(master, text=texto, command=comando, bg=color, fg="white", activebackground=hover, activeforeground="white", font=F_BOTON, relief="flat", bd=0, cursor="hand2", padx=18, pady=9, **kwargs)
+
+class Boton(tk.Button):
+    """Botón personalizado con efecto de resaltado al pasar el mouse."""
+
+    def __init__(self, master, texto, comando, color=COLOR_ACENTO,
+                 hover=COLOR_ACENTO_OSCURO, **kwargs):
+        super().__init__(
+            master, text=texto, command=comando, bg=color, fg="white",
+            activebackground=hover, activeforeground="white", font=F_BOTON,
+            relief="flat", bd=0, cursor="hand2", padx=18, pady=9, **kwargs)
         self._color = color
         self._hover = hover
-        self.bind("<Enter>", lambda e: self._al_entrar())
-        self.bind("<Leave>", lambda e: self._al_salir())
-    #end def
+        self.bind("<Enter>", self._evento_entrar)
+        self.bind("<Leave>", self._evento_salir)
+
+    def _evento_entrar(self, evento):
+        self._al_entrar()
+
+    def _evento_salir(self, evento):
+        self._al_salir()
 
     def _al_entrar(self):
         if str(self["state"]) != "disabled":
             self.config(bg=self._hover)
-        #end if
-    #end def
 
     def _al_salir(self):
         if str(self["state"]) != "disabled":
             self.config(bg=self._color)
-        #end if
-    #end def
 
     def habilitar(self, activo):
         if activo:
             self.config(state="normal", bg=self._color, cursor="hand2")
         else:
             self.config(state="disabled", bg=COLOR_INACTIVA, cursor="arrow")
-        #end if
-    #end def
-#end class
+
 
 def tarjeta(master, **kwargs):
-    return tk.Frame(master, bg=COLOR_TARJETA, highlightthickness=1, highlightbackground=COLOR_BORDE, **kwargs)
-#end def
+    return tk.Frame(
+        master, bg=COLOR_TARJETA, highlightthickness=1,
+        highlightbackground=COLOR_BORDE, **kwargs)
+
 
 # -----------------
 # | Pantalla base |
 # -----------------
 
-class PantallaBase(tk.Frame): #Barra superior base para todas las pantallas
+class PantallaBase(tk.Frame):
+    """Barra superior y utilidades comunes para todas las pantallas."""
 
     def __init__(self, master, app, parqueadero, titulo):
         super().__init__(master, bg=COLOR_FONDO)
@@ -118,7 +128,6 @@ class PantallaBase(tk.Frame): #Barra superior base para todas las pantallas
         self.cuerpo = tk.Frame(self, bg=COLOR_FONDO)
         self.cuerpo.pack(fill="both", expand=True, padx=28, pady=20)
         self.construir()
-    #end def
 
     def _construir_barra(self):
         barra = tk.Frame(self, bg=COLOR_PRIMARIO, height=60)
@@ -127,130 +136,184 @@ class PantallaBase(tk.Frame): #Barra superior base para todas las pantallas
 
         marca = tk.Frame(barra, bg=COLOR_PRIMARIO)
         marca.pack(side="left", padx=24)
-        tk.Label(marca, text="P", bg=COLOR_ACENTO, fg="white", font=(FUENTE, 15, "bold"), width=2).pack(side="left")
-        tk.Label(marca, text="  ParkControl", bg=COLOR_PRIMARIO, fg="white", font=(FUENTE, 16, "bold")).pack(side="left")
+        tk.Label(
+            marca, text="P", bg=COLOR_ACENTO, fg="white",
+            font=(FUENTE, 15, "bold"), width=2).pack(side="left")
+        tk.Label(
+            marca, text="  ParkControl", bg=COLOR_PRIMARIO, fg="white",
+            font=(FUENTE, 16, "bold")).pack(side="left")
 
         derecha = tk.Frame(barra, bg=COLOR_PRIMARIO)
         derecha.pack(side="right", padx=20)
-        Boton(derecha, "Inicio", lambda: self.app.mostrar("principal"),
-              color=COLOR_PRIMARIO_CLARO, hover=COLOR_ACENTO,
-              ).pack(side="left", padx=4, pady=10)
-        Boton(derecha, "Admin", lambda: self.app.mostrar("admin"), color=COLOR_PRIMARIO_CLARO, hover=COLOR_ACENTO).pack(side="left", padx=4, pady=10)
-    #end def
+        Boton(
+            derecha, "Inicio", self.ir_inicio,
+            color=COLOR_PRIMARIO_CLARO, hover=COLOR_ACENTO,
+        ).pack(side="left", padx=4, pady=10)
+        Boton(
+            derecha, "Admin", self.ir_admin,
+            color=COLOR_PRIMARIO_CLARO, hover=COLOR_ACENTO,
+        ).pack(side="left", padx=4, pady=10)
+
+    def ir_inicio(self):
+        self.app.mostrar("principal")
+
+    def ir_admin(self):
+        self.app.mostrar("admin")
 
     def encabezado(self, texto, subtitulo=""):
-        tk.Label(self.cuerpo, text=texto, bg=COLOR_FONDO, fg=COLOR_PRIMARIO, font=F_TITULO).pack(anchor="w")
+        tk.Label(
+            self.cuerpo, text=texto, bg=COLOR_FONDO,
+            fg=COLOR_PRIMARIO, font=F_TITULO).pack(anchor="w")
         if subtitulo:
-            tk.Label(self.cuerpo, text=subtitulo, bg=COLOR_FONDO, fg=COLOR_TEXTO_SUAVE, font=F_NORMAL).pack(anchor="w")
-        #end if
-    #end def
+            tk.Label(
+                self.cuerpo, text=subtitulo, bg=COLOR_FONDO,
+                fg=COLOR_TEXTO_SUAVE, font=F_NORMAL).pack(anchor="w")
 
     def etiqueta_mensaje(self, master):
-        lbl = tk.Label(master, text="", bg=master["bg"], font=F_NORMAL,
-                       wraplength=520, justify="left", anchor="w")
+        lbl = tk.Label(
+            master, text="", bg=master["bg"], font=F_NORMAL,
+            wraplength=520, justify="left", anchor="w")
         return lbl
-    #end def
 
     def mostrar_mensaje(self, etiqueta, texto, ok=False):
-        etiqueta.config(text=texto, fg=COLOR_LIBRE if ok else COLOR_OCUPADA)
-    #end def
+        if ok:
+            color = COLOR_LIBRE
+        else:
+            color = COLOR_OCUPADA
+        etiqueta.config(text=texto, fg=color)
 
     def construir(self):
         raise NotImplementedError
-    #end def
 
     def actualizar(self):
         raise NotImplementedError
-    #end def
-#end class
+
 
 # -------------------
 # | Panel principal |
 # -------------------
 
 class PantallaPrincipal(PantallaBase):
+    """Panel principal con resumen de ocupación, ingresos y accesos."""
 
     def __init__(self, master, app, parqueadero):
         super().__init__(master, app, parqueadero, "Panel principal")
-    #end def
 
     def construir(self):
-        self.encabezado("Panel principal", "Estado del parqueadero en tiempo real")
+        self.encabezado(
+            "Panel principal", "Estado del parqueadero en tiempo real")
 
         # Tarjetas de resumen
         resumen = tk.Frame(self.cuerpo, bg=COLOR_FONDO)
         resumen.pack(fill="x", pady=(16, 8))
-        self.lbl_libres = self._tarjeta_dato(resumen, "Celdas libres", COLOR_LIBRE)
-        self.lbl_ocupadas = self._tarjeta_dato(resumen, "Celdas ocupadas", COLOR_OCUPADA)
-        self.lbl_ingresos = self._tarjeta_dato(resumen, "Ingresos del día",COLOR_ACENTO)
+        self.lbl_libres = self._tarjeta_dato(
+            resumen, "Celdas libres", COLOR_LIBRE)
+        self.lbl_ocupadas = self._tarjeta_dato(
+            resumen, "Celdas ocupadas", COLOR_OCUPADA)
+        self.lbl_ingresos = self._tarjeta_dato(
+            resumen, "Ingresos del día", COLOR_ACENTO)
 
         # Mapa de celdas
         caja = tarjeta(self.cuerpo)
         caja.pack(fill="both", expand=True, pady=8)
-        tk.Label(caja, text="Ocupación por zona", bg=COLOR_TARJETA, fg=COLOR_PRIMARIO, font=F_SUBTITULO).pack(anchor="w", padx=18, pady=(14, 0))
+        tk.Label(
+            caja, text="Ocupación por zona", bg=COLOR_TARJETA,
+            fg=COLOR_PRIMARIO, font=F_SUBTITULO).pack(
+                anchor="w", padx=18, pady=(14, 0))
         self.zona_celdas = tk.Frame(caja, bg=COLOR_TARJETA)
         self.zona_celdas.pack(fill="both", expand=True, padx=18, pady=10)
 
         leyenda = tk.Frame(caja, bg=COLOR_TARJETA)
         leyenda.pack(anchor="w", padx=18, pady=(0, 12))
-        for color, texto in ((COLOR_LIBRE, "Libre"), (COLOR_OCUPADA, "Ocupada"), (COLOR_INACTIVA, "Desactivada")):
+        estados = (
+            (COLOR_LIBRE, "Libre"),
+            (COLOR_OCUPADA, "Ocupada"),
+            (COLOR_INACTIVA, "Desactivada"),
+        )
+        for color, texto in estados:
             tk.Label(leyenda, bg=color, width=2).pack(side="left")
-            tk.Label(leyenda, text=" " + texto + "    ", bg=COLOR_TARJETA, fg=COLOR_TEXTO_SUAVE, font=F_PEQUENA).pack(side="left")
-        #end for
+            tk.Label(
+                leyenda, text=" " + texto + "    ", bg=COLOR_TARJETA,
+                fg=COLOR_TEXTO_SUAVE, font=F_PEQUENA).pack(side="left")
 
         # Accesos
         botones = tk.Frame(self.cuerpo, bg=COLOR_FONDO)
         botones.pack(pady=(8, 0))
-        Boton(botones, "Registrar entrada", lambda: self.app.mostrar("entrada")).pack(side="left", padx=8)
-        Boton(botones, "Registrar salida", lambda: self.app.mostrar("salida"),color=COLOR_PRIMARIO_CLARO, hover=COLOR_PRIMARIO,).pack(side="left", padx=8)
-    #end def
+        Boton(
+            botones, "Registrar entrada", self.ir_entrada,
+        ).pack(side="left", padx=8)
+        Boton(
+            botones, "Registrar salida", self.ir_salida,
+            color=COLOR_PRIMARIO_CLARO, hover=COLOR_PRIMARIO,
+        ).pack(side="left", padx=8)
+
+    def ir_entrada(self):
+        self.app.mostrar("entrada")
+
+    def ir_salida(self):
+        self.app.mostrar("salida")
 
     def _tarjeta_dato(self, master, titulo, color):
         t = tarjeta(master)
         t.pack(side="left", expand=True, fill="x", padx=6)
         tk.Frame(t, bg=color, height=4).pack(fill="x")
-        tk.Label(t, text=titulo, bg=COLOR_TARJETA, fg=COLOR_TEXTO_SUAVE, font=F_NORMAL).pack(anchor="w", padx=16, pady=(10, 0))
-        valor = tk.Label(t, text="-", bg=COLOR_TARJETA, fg=color, font=F_NUMERO)
+        tk.Label(
+            t, text=titulo, bg=COLOR_TARJETA, fg=COLOR_TEXTO_SUAVE,
+            font=F_NORMAL).pack(anchor="w", padx=16, pady=(10, 0))
+        valor = tk.Label(
+            t, text="-", bg=COLOR_TARJETA, fg=color, font=F_NUMERO)
         valor.pack(anchor="w", padx=16, pady=(0, 10))
         return valor
-    #end def
 
     def actualizar(self):
         celdas = self.parqueadero.get_celdas()
-        libres = sum(1 for c in celdas if c.esta_libre())
-        ocupadas = sum(1 for c in celdas if c.get_activa() and c.get_placa_ocupante() != "")
+        libres = 0
+        ocupadas = 0
+        for c in celdas:
+            if c.esta_libre():
+                libres += 1
+            elif c.get_activa() and c.get_placa_ocupante() != "":
+                ocupadas += 1
         self.lbl_libres.config(text=str(libres))
         self.lbl_ocupadas.config(text=str(ocupadas))
-        self.lbl_ingresos.config(text=formato_pesos(self.parqueadero.ingresos_del_dia()))
+        self.lbl_ingresos.config(
+            text=formato_pesos(self.parqueadero.ingresos_del_dia()))
 
         for w in self.zona_celdas.winfo_children():
             w.destroy()
-        #end for
 
-        zonas = sorted({c.get_zona() for c in celdas})
+        zonas = ["A", "M"]
         for fila, zona in enumerate(zonas):
-            tk.Label(self.zona_celdas, text=NOMBRE_ZONA.get(zona, "Zona " + zona), bg=COLOR_TARJETA, fg=COLOR_TEXTO, font=(FUENTE, 11, "bold")).grid(row=fila * 2, column=0, sticky="w", pady=(8, 4))
+            tk.Label(
+                self.zona_celdas,
+                text=NOMBRE_ZONA.get(zona, "Zona " + zona),
+                bg=COLOR_TARJETA, fg=COLOR_TEXTO,
+                font=(FUENTE, 11, "bold"),
+            ).grid(row=fila * 2, column=0, sticky="w", pady=(8, 4))
             marco = tk.Frame(self.zona_celdas, bg=COLOR_TARJETA)
             marco.grid(row=fila * 2 + 1, column=0, sticky="w")
-            propias = [c for c in celdas if c.get_zona() == zona]
+            propias = []
+            for c in celdas:
+                if c.get_zona() == zona:
+                    propias.append(c)
             for i, c in enumerate(propias):
                 self._dibujar_celda(marco, c, i // 10, i % 10)
-            #end for
-        #end for
-    #end def
 
     def _dibujar_celda(self, master, celda, fila, columna):
         if not celda.get_activa():
-            color, texto = COLOR_INACTIVA, "{}\n---".format(celda.get_id())
+            color = COLOR_INACTIVA
+            texto = "{}\n---".format(celda.get_id())
         elif celda.get_placa_ocupante() != "":
             color = COLOR_OCUPADA
-            texto = "{}\n{}".format(celda.get_id(), celda.get_placa_ocupante())
+            texto = "{}\n{}".format(
+                celda.get_id(), celda.get_placa_ocupante())
         else:
-            color, texto = COLOR_LIBRE, "{}\nlibre".format(celda.get_id())
-        #end if
-        tk.Label(master, text=texto, bg=color, fg="white", font=(FUENTE, 10, "bold"), width=8, height=3).grid(row=fila, column=columna, padx=4, pady=4)
-    #end def
-#end class
+            color = COLOR_LIBRE
+            texto = "{}\nlibre".format(celda.get_id())
+        tk.Label(
+            master, text=texto, bg=color, fg="white",
+            font=(FUENTE, 10, "bold"), width=8, height=3,
+        ).grid(row=fila, column=columna, padx=4, pady=4)
 
 
 # ---------------------------
@@ -258,73 +321,85 @@ class PantallaPrincipal(PantallaBase):
 # ---------------------------
 
 class PantallaEntrada(PantallaBase):
+    """Pantalla para registrar el ingreso de vehículos y mostrar el comprobante."""
 
     def __init__(self, master, app, parqueadero):
         super().__init__(master, app, parqueadero, "Registrar entrada")
-    #end def
 
     def construir(self):
-        self.encabezado("Registrar entrada", "Ingrese la placa y el tipo de vehículo")
+        self.encabezado(
+            "Registrar entrada", "Ingrese la placa y el tipo de vehículo")
 
         form = tarjeta(self.cuerpo)
         form.pack(fill="x", pady=16)
         interior = tk.Frame(form, bg=COLOR_TARJETA)
         interior.pack(fill="x", padx=24, pady=20)
 
-        tk.Label(interior, text="Placa", bg=COLOR_TARJETA, fg=COLOR_TEXTO, font=F_NORMAL).grid(row=0, column=0, sticky="w", pady=6)
+        tk.Label(
+            interior, text="Placa", bg=COLOR_TARJETA, fg=COLOR_TEXTO,
+            font=F_NORMAL).grid(row=0, column=0, sticky="w", pady=6)
         self.var_placa = tk.StringVar()
-        self.entry_placa = tk.Entry(interior, textvariable=self.var_placa, font=(FUENTE, 14), width=14, relief="solid", bd=1)
+        self.entry_placa = tk.Entry(
+            interior, textvariable=self.var_placa, font=(FUENTE, 14),
+            width=14, relief="solid", bd=1)
         self.entry_placa.grid(row=0, column=1, sticky="w", padx=14, pady=6)
-        self.entry_placa.bind("<Return>", lambda e: self.asignar())
+        self.entry_placa.bind("<Return>", self.al_presionar_enter)
 
-        tk.Label(interior, text="Tipo", bg=COLOR_TARJETA, fg=COLOR_TEXTO, font=F_NORMAL).grid(row=1, column=0, sticky="w", pady=6)
+        tk.Label(
+            interior, text="Tipo", bg=COLOR_TARJETA, fg=COLOR_TEXTO,
+            font=F_NORMAL).grid(row=1, column=0, sticky="w", pady=6)
         self.var_tipo = tk.StringVar(value="Automovil")
         radios = tk.Frame(interior, bg=COLOR_TARJETA)
         radios.grid(row=1, column=1, sticky="w", padx=14)
         for valor, texto in TIPOS:
-            tk.Radiobutton(radios, text=texto, value=valor, variable=self.var_tipo, bg=COLOR_TARJETA, activebackground=COLOR_TARJETA, selectcolor=COLOR_TARJETA, font=F_NORMAL, cursor="hand2").pack(side="left", padx=(0, 18))
-        #end for
+            tk.Radiobutton(
+                radios, text=texto, value=valor, variable=self.var_tipo,
+                bg=COLOR_TARJETA, activebackground=COLOR_TARJETA,
+                selectcolor=COLOR_TARJETA, font=F_NORMAL,
+                cursor="hand2").pack(side="left", padx=(0, 18))
 
         Boton(interior, "Asignar celda", self.asignar).grid(
             row=2, column=1, sticky="w", padx=14, pady=(14, 0))
 
         self.lbl_mensaje = self.etiqueta_mensaje(interior)
-        self.lbl_mensaje.grid(row=3, column=0, columnspan=2, sticky="w", pady=(10, 0))
+        self.lbl_mensaje.grid(
+            row=3, column=0, columnspan=2, sticky="w", pady=(10, 0))
 
         # Comprobante
         self.comprobante = tarjeta(self.cuerpo)
         self.comprobante.pack(fill="x")
         tk.Frame(self.comprobante, bg=COLOR_ACENTO, height=4).pack(fill="x")
-        tk.Label(self.comprobante, text="COMPROBANTE DE INGRESO",
-                 bg=COLOR_TARJETA, fg=COLOR_ACENTO,
-                 font=F_SUBTITULO).pack(anchor="w", padx=24, pady=(12, 4))
+        tk.Label(
+            self.comprobante, text="COMPROBANTE DE INGRESO",
+            bg=COLOR_TARJETA, fg=COLOR_ACENTO,
+            font=F_SUBTITULO).pack(anchor="w", padx=24, pady=(12, 4))
         self.lbl_ticket = tk.Label(
-            self.comprobante, text="Aún no se ha registrado ninguna entrada.",
+            self.comprobante,
+            text="Aún no se ha registrado ninguna entrada.",
             bg=COLOR_TARJETA, fg=COLOR_TEXTO_SUAVE, font=F_NORMAL,
             justify="left", anchor="w")
         self.lbl_ticket.pack(anchor="w", padx=24, pady=(0, 16))
-    #end def
+
+    def al_presionar_enter(self, evento):
+        self.asignar()
 
     def asignar(self):
         placa = self.var_placa.get().strip()
         if placa == "":
-            self.mostrar_mensaje(self.lbl_mensaje,
-                                 "La placa no puede estar vacía.")
+            self.mostrar_mensaje(
+                self.lbl_mensaje, "La placa no puede estar vacía.")
             return
-        #end if
         if " " in placa:
-            self.mostrar_mensaje(self.lbl_mensaje,
-                                 "La placa no puede contener espacios.")
+            self.mostrar_mensaje(
+                self.lbl_mensaje, "La placa no puede contener espacios.")
             return
-        #end if
 
         ok, dato = desempaquetar(
-            self.parqueadero.registrar_entrada(placa.upper(),
-                                               self.var_tipo.get()))
+            self.parqueadero.registrar_entrada(
+                placa.upper(), self.var_tipo.get()))
         if not ok:
             self.mostrar_mensaje(self.lbl_mensaje, str(dato))
             return
-        #end if
 
         self.parqueadero.guardar()
         id_celda = id_de_celda(dato.get_celda())
@@ -338,23 +413,17 @@ class PantallaEntrada(PantallaBase):
         self.mostrar_mensaje(self.lbl_mensaje, "Entrada registrada.", True)
         self.var_placa.set("")
         self.entry_placa.focus_set()
-    #end def
 
     def _zona_de(self, id_celda):
         for c in self.parqueadero.get_celdas():
             if c.get_id() == id_celda:
                 return c.get_zona()
-            #end if
-        #end for
         return "?"
-    #end def
 
     def actualizar(self):
         self.var_placa.set("")
         self.mostrar_mensaje(self.lbl_mensaje, "")
         self.entry_placa.focus_set()
-    #end def
-#end class
 
 
 # -------------------------------------
@@ -362,23 +431,27 @@ class PantallaEntrada(PantallaBase):
 # -------------------------------------
 
 class PantallaSalida(PantallaBase):
+    """Pantalla para buscar vehículos activos, liquidar y confirmar el pago."""
 
     def __init__(self, master, app, parqueadero):
         self._registro = None
         super().__init__(master, app, parqueadero, "Salida y cobro")
-    #end def
 
     def construir(self):
-        self.encabezado("Salida y cobro", "Busque el vehículo por placa o número de ticket")
+        self.encabezado(
+            "Salida y cobro",
+            "Busque el vehículo por placa o número de ticket")
 
         busqueda = tarjeta(self.cuerpo)
         busqueda.pack(fill="x", pady=16)
         interior = tk.Frame(busqueda, bg=COLOR_TARJETA)
         interior.pack(fill="x", padx=24, pady=18)
         self.var_busqueda = tk.StringVar()
-        self.entry_busqueda = tk.Entry(interior, textvariable=self.var_busqueda, font=(FUENTE, 14), width=18, relief="solid", bd=1)
+        self.entry_busqueda = tk.Entry(
+            interior, textvariable=self.var_busqueda, font=(FUENTE, 14),
+            width=18, relief="solid", bd=1)
         self.entry_busqueda.pack(side="left")
-        self.entry_busqueda.bind("<Return>", lambda e: self.buscar())
+        self.entry_busqueda.bind("<Return>", self.al_presionar_enter)
         Boton(interior, "Buscar", self.buscar).pack(side="left", padx=12)
         self.lbl_mensaje = self.etiqueta_mensaje(busqueda)
         self.lbl_mensaje.pack(anchor="w", padx=24, pady=(0, 12))
@@ -387,86 +460,104 @@ class PantallaSalida(PantallaBase):
         self.liquidacion = tarjeta(self.cuerpo)
         self.liquidacion.pack(fill="x")
         tk.Frame(self.liquidacion, bg=COLOR_PRIMARIO, height=4).pack(fill="x")
-        tk.Label(self.liquidacion, text="LIQUIDACIÓN", bg=COLOR_TARJETA,
-                 fg=COLOR_PRIMARIO, font=F_SUBTITULO).pack(
-                     anchor="w", padx=24, pady=(12, 4))
+        tk.Label(
+            self.liquidacion, text="LIQUIDACIÓN", bg=COLOR_TARJETA,
+            fg=COLOR_PRIMARIO, font=F_SUBTITULO).pack(
+                anchor="w", padx=24, pady=(12, 4))
         self.lbl_detalle = tk.Label(
-            self.liquidacion, text="Busque un vehículo para ver el cobro.",
+            self.liquidacion,
+            text="Busque un vehículo para ver el cobro.",
             bg=COLOR_TARJETA, fg=COLOR_TEXTO_SUAVE, font=F_NORMAL,
             justify="left", anchor="w")
         self.lbl_detalle.pack(anchor="w", padx=24)
-        self.lbl_valor = tk.Label(self.liquidacion, text="", bg=COLOR_TARJETA, fg=COLOR_ACENTO, font=(FUENTE, 28, "bold"))
+        self.lbl_valor = tk.Label(
+            self.liquidacion, text="", bg=COLOR_TARJETA, fg=COLOR_ACENTO,
+            font=(FUENTE, 28, "bold"))
         self.lbl_valor.pack(anchor="w", padx=24, pady=(6, 4))
-        self.btn_pagar = Boton(self.liquidacion, "Confirmar pago", self.confirmar)
+        self.btn_pagar = Boton(
+            self.liquidacion, "Confirmar pago", self.confirmar)
         self.btn_pagar.pack(anchor="w", padx=24, pady=(4, 18))
         self.btn_pagar.habilitar(False)
-    #end def
+
+    def al_presionar_enter(self, evento):
+        self.buscar()
 
     def buscar(self):
         texto = self.var_busqueda.get().strip()
         self._limpiar_liquidacion()
         if texto == "":
-            self.mostrar_mensaje(self.lbl_mensaje, "Escriba una placa o un número de ticket.")
+            self.mostrar_mensaje(
+                self.lbl_mensaje,
+                "Escriba una placa o un número de ticket.")
             return
-        #end if
         registro = self.parqueadero.buscar_activo(texto.upper())
         if registro is None:
-            self.mostrar_mensaje(self.lbl_mensaje, "Vehículo no encontrado.")
+            self.mostrar_mensaje(
+                self.lbl_mensaje, "Vehículo no encontrado.")
             return
-        #end if
 
         minutos, monto = self.parqueadero.calcular_cobro(registro)
         self._registro = registro
         politica = self.parqueadero.get_politica().nombre()
-        self.lbl_detalle.config(fg=COLOR_TEXTO, text=("Ticket N.° {}   |   Placa: {}\nCelda: {}\n" "Entrada: {}\nTiempo: {} min   |   Política: {}").format(registro.get_numero_ticket(), registro.get_placa(),id_de_celda(registro.get_celda()), formato_fecha(registro.get_hora_entrada()), minutos, politica))
+        detalle = ("Ticket N.° {}   |   Placa: {}\nCelda: {}\n"
+                   "Entrada: {}\nTiempo: {} min   |   Política: {}").format(
+                       registro.get_numero_ticket(),
+                       registro.get_placa(),
+                       id_de_celda(registro.get_celda()),
+                       formato_fecha(registro.get_hora_entrada()),
+                       minutos,
+                       politica)
+        self.lbl_detalle.config(fg=COLOR_TEXTO, text=detalle)
         self.lbl_valor.config(text=formato_pesos(monto))
         self.btn_pagar.habilitar(True)
         self.mostrar_mensaje(self.lbl_mensaje, "Vehículo encontrado.", True)
-    #end def
 
     def confirmar(self):
         if self._registro is None:
             return
-        #end if
-        ok, dato = desempaquetar(self.parqueadero.registrar_salida(self._registro))
+        ok, dato = desempaquetar(
+            self.parqueadero.registrar_salida(self._registro))
         if not ok:
             self.mostrar_mensaje(self.lbl_mensaje, str(dato))
             return
-        #end if
         self.parqueadero.guardar()
-        messagebox.showinfo("Pago confirmado","Placa {}\nValor cobrado: {}\n\nLa celda quedó libre.".format(dato.get_placa(), formato_pesos(dato.get_monto())))
+        mensaje_pago = ("Placa {}\nValor cobrado: {}\n\n"
+                        "La celda quedó libre.").format(
+                            dato.get_placa(), formato_pesos(dato.get_monto()))
+        messagebox.showinfo("Pago confirmado", mensaje_pago)
         self.var_busqueda.set("")
         self._limpiar_liquidacion()
         self.mostrar_mensaje(self.lbl_mensaje, "Pago registrado.", True)
-    #end def
 
     def _limpiar_liquidacion(self):
         self._registro = None
-        self.lbl_detalle.config(text="Busque un vehículo para ver el cobro.", fg=COLOR_TEXTO_SUAVE)
+        self.lbl_detalle.config(
+            text="Busque un vehículo para ver el cobro.",
+            fg=COLOR_TEXTO_SUAVE)
         self.lbl_valor.config(text="")
         self.btn_pagar.habilitar(False)
         self.mostrar_mensaje(self.lbl_mensaje, "")
-    #end def
 
     def actualizar(self):
         self.var_busqueda.set("")
         self._limpiar_liquidacion()
         self.entry_busqueda.focus_set()
-    #end def
-#end class
+
 
 # ----------------------
 # | 9.4 Administracion |
 # ----------------------
 
 class PantallaAdmin(PantallaBase):
+    """Pantalla de administración de tarifas, política de cobro, celdas e historial."""
 
     def __init__(self, master, app, parqueadero):
         super().__init__(master, app, parqueadero, "Administración")
-    #end def
 
     def construir(self):
-        self.encabezado("Administración", "Tarifas, política de cobro, celdas e historial")
+        self.encabezado(
+            "Administración",
+            "Tarifas, política de cobro, celdas e historial")
 
         columnas = tk.Frame(self.cuerpo, bg=COLOR_FONDO)
         columnas.pack(fill="both", expand=True, pady=(12, 0))
@@ -485,79 +576,98 @@ class PantallaAdmin(PantallaBase):
         self.lbl_mensaje = self.etiqueta_mensaje(pie)
         self.lbl_mensaje.pack(side="left")
         Boton(pie, "Guardar cambios", self.guardar_cambios).pack(side="right")
-    #end def
 
     # --- secciones -------------------------------------------------------
     def _seccion(self, master, titulo):
         t = tarjeta(master)
         t.pack(fill="x", pady=6)
-        tk.Label(t, text=titulo, bg=COLOR_TARJETA, fg=COLOR_PRIMARIO, font=F_SUBTITULO).pack(anchor="w", padx=16, pady=(10, 4))
+        tk.Label(
+            t, text=titulo, bg=COLOR_TARJETA, fg=COLOR_PRIMARIO,
+            font=F_SUBTITULO).pack(anchor="w", padx=16, pady=(10, 4))
         interior = tk.Frame(t, bg=COLOR_TARJETA)
         interior.pack(fill="x", padx=16, pady=(0, 12))
         return interior
-    #end def
 
     def _seccion_tarifas(self, master):
         s = self._seccion(master, "Tarifa base por hora")
         self.var_tarifas = {}
         for fila, (tipo, texto) in enumerate(TIPOS):
-            tk.Label(s, text=texto, bg=COLOR_TARJETA, font=F_NORMAL, width=12, anchor="w").grid(row=fila, column=0, pady=3)
+            tk.Label(
+                s, text=texto, bg=COLOR_TARJETA, font=F_NORMAL,
+                width=12, anchor="w").grid(row=fila, column=0, pady=3)
             var = tk.StringVar()
             self.var_tarifas[tipo] = var
-            tk.Entry(s, textvariable=var, font=F_NORMAL, width=10, relief="solid", bd=1).grid(row=fila, column=1, pady=3)
-        #end for
-    #end def
+            tk.Entry(
+                s, textvariable=var, font=F_NORMAL, width=10,
+                relief="solid", bd=1).grid(row=fila, column=1, pady=3)
 
     def _seccion_politica(self, master):
         s = self._seccion(master, "Política de cobro activa")
         self.var_politica = tk.StringVar()
         for i, (texto, _clase) in enumerate(POLITICAS):
-            tk.Radiobutton(s, text=texto, value=texto, variable=self.var_politica, bg=COLOR_TARJETA, activebackground=COLOR_TARJETA, selectcolor=COLOR_TARJETA, font=F_NORMAL, cursor="hand2").grid(row=i // 2, column=i % 2, sticky="w", padx=(0, 16))
-        #end for
-    #end def
+            tk.Radiobutton(
+                s, text=texto, value=texto, variable=self.var_politica,
+                bg=COLOR_TARJETA, activebackground=COLOR_TARJETA,
+                selectcolor=COLOR_TARJETA, font=F_NORMAL,
+                cursor="hand2").grid(
+                    row=i // 2, column=i % 2, sticky="w", padx=(0, 16))
 
     def _seccion_celdas(self, master):
         s = self._seccion(master, "Celdas")
-        tk.Label(s, text="Zona", bg=COLOR_TARJETA, font=F_NORMAL).grid(row=0, column=0, sticky="w", pady=3)
+        tk.Label(
+            s, text="Zona", bg=COLOR_TARJETA,
+            font=F_NORMAL).grid(row=0, column=0, sticky="w", pady=3)
         self.var_zona = tk.StringVar(value="A")
-        ttk.Combobox(s, textvariable=self.var_zona, values=["A", "M"], width=5, state="readonly").grid(row=0, column=1, padx=8)
+        ttk.Combobox(
+            s, textvariable=self.var_zona, values=["A", "M"],
+            width=5, state="readonly").grid(row=0, column=1, padx=8)
         Boton(s, "Agregar", self.agregar_celda).grid(row=0, column=2)
 
-        tk.Label(s, text="N.° de celda", bg=COLOR_TARJETA, font=F_NORMAL).grid(row=1, column=0, sticky="w", pady=(10, 3))
+        tk.Label(
+            s, text="N.° de celda", bg=COLOR_TARJETA,
+            font=F_NORMAL).grid(row=1, column=0, sticky="w", pady=(10, 3))
         self.var_celda = tk.StringVar()
-        tk.Entry(s, textvariable=self.var_celda, font=F_NORMAL, width=7, relief="solid", bd=1).grid(row=1, column=1, padx=8, pady=(10, 3))
-        Boton(s, "Desactivar", self.desactivar_celda, color=COLOR_OCUPADA, hover="#B93636").grid(row=1, column=2, pady=(10, 3))
-    #end def
+        tk.Entry(
+            s, textvariable=self.var_celda, font=F_NORMAL, width=7,
+            relief="solid", bd=1).grid(row=1, column=1, padx=8, pady=(10, 3))
+        Boton(
+            s, "Desactivar", self.desactivar_celda,
+            color=COLOR_OCUPADA, hover="#B93636",
+        ).grid(row=1, column=2, pady=(10, 3))
 
     def _seccion_historial(self, master):
         t = tarjeta(master)
         t.pack(fill="both", expand=True, pady=6)
-        tk.Label(t, text="Historial de pagos", bg=COLOR_TARJETA,
-                 fg=COLOR_PRIMARIO, font=F_SUBTITULO).pack(
-                     anchor="w", padx=16, pady=(10, 4))
+        tk.Label(
+            t, text="Historial de pagos", bg=COLOR_TARJETA,
+            fg=COLOR_PRIMARIO, font=F_SUBTITULO).pack(
+                anchor="w", padx=16, pady=(10, 4))
         estilo = ttk.Style()
         estilo.configure("Treeview", font=F_PEQUENA, rowheight=24)
         estilo.configure("Treeview.Heading", font=(FUENTE, 9, "bold"))
         cols = ("ticket", "placa", "tipo", "salida", "monto")
         self.tabla = ttk.Treeview(t, columns=cols, show="headings", height=12)
-        for col, texto, ancho in (("ticket", "Ticket", 55), ("placa", "Placa", 80), ("tipo", "Tipo", 90), ("salida", "Salida", 130), ("monto", "Monto", 90)):
+        columnas = (
+            ("ticket", "Ticket", 55),
+            ("placa", "Placa", 80),
+            ("tipo", "Tipo", 90),
+            ("salida", "Salida", 130),
+            ("monto", "Monto", 90),
+        )
+        for col, texto, ancho in columnas:
             self.tabla.heading(col, text=texto)
             self.tabla.column(col, width=ancho, anchor="center")
-        #end for
         barra = ttk.Scrollbar(t, orient="vertical", command=self.tabla.yview)
         self.tabla.configure(yscrollcommand=barra.set)
         barra.pack(side="right", fill="y", padx=(0, 8), pady=(0, 12))
         self.tabla.pack(fill="both", expand=True, padx=(16, 0), pady=(0, 12))
-    #end def
 
     # --- acciones --------------------------------------------------------
     def _entero_positivo(self, texto):
         texto = texto.strip()
         if texto.isdigit() and int(texto) > 0:
             return int(texto)
-        #end if
         return None
-    #end def
 
     def guardar_cambios(self):
         # Se validan todas las tarifas antes de cambiar algo.
@@ -565,81 +675,74 @@ class PantallaAdmin(PantallaBase):
         for tipo, var in self.var_tarifas.items():
             valor = self._entero_positivo(var.get())
             if valor is None:
-                self.mostrar_mensaje(self.lbl_mensaje, "La tarifa de {} debe ser un entero mayor que cero.".format(tipo))
+                self.mostrar_mensaje(
+                    self.lbl_mensaje,
+                    "La tarifa de {} debe ser un entero mayor que cero.".format(
+                        tipo))
                 return
-            #end if
             nuevas[tipo] = valor
-        #end for
 
         for tipo, valor in nuevas.items():
-            ok, dato = desempaquetar(self.parqueadero.editar_tarifa(tipo, valor))
+            ok, dato = desempaquetar(
+                self.parqueadero.editar_tarifa(tipo, valor))
             if not ok:
                 self.mostrar_mensaje(self.lbl_mensaje, str(dato))
                 return
-            #end if
-        #end for
 
         for texto, clase in POLITICAS:
             if texto == self.var_politica.get():
                 self.parqueadero.cambiar_politica(clase())
                 break
-            #end if
-        #end for
 
         self.parqueadero.guardar()
         self.mostrar_mensaje(self.lbl_mensaje, "Cambios guardados.", True)
-    #end def
 
     def agregar_celda(self):
-        ok, dato = desempaquetar(self.parqueadero.agregar_celda(
-            self.var_zona.get()))
+        ok, dato = desempaquetar(
+            self.parqueadero.agregar_celda(self.var_zona.get()))
         if ok:
-            self.mostrar_mensaje(self.lbl_mensaje, "Celda {} agregada a la zona {}.".format(dato.get_id(), dato.get_zona()), True)
+            self.mostrar_mensaje(
+                self.lbl_mensaje,
+                "Celda {} agregada a la zona {}.".format(
+                    dato.get_id(), dato.get_zona()),
+                True)
         else:
             self.mostrar_mensaje(self.lbl_mensaje, str(dato))
-        #end if
-    #end def
 
     def desactivar_celda(self):
         numero = self._entero_positivo(self.var_celda.get())
         if numero is None:
-            self.mostrar_mensaje(self.lbl_mensaje, "El número de celda debe ser un entero " "mayor que cero.")
+            self.mostrar_mensaje(
+                self.lbl_mensaje,
+                "El número de celda debe ser un entero mayor que cero.")
             return
-        #end if
         ok, dato = desempaquetar(self.parqueadero.desactivar_celda(numero))
         if ok:
             self.var_celda.set("")
-            self.mostrar_mensaje(self.lbl_mensaje, "Celda {} desactivada.".format(numero), True)
+            self.mostrar_mensaje(
+                self.lbl_mensaje,
+                "Celda {} desactivada.".format(numero), True)
         else:
             self.mostrar_mensaje(self.lbl_mensaje, str(dato))
-        #end if
-    #end def
 
     def actualizar(self):
         tarifas = self.parqueadero.get_tarifas()
         for tipo, var in self.var_tarifas.items():
             var.set(str(tarifas.get(tipo, "")))
-        #end for
 
         actual = self.parqueadero.get_politica().nombre()
         for texto, clase in POLITICAS:
             if clase().nombre() == actual:
                 self.var_politica.set(texto)
-            #end if
-        #end for
 
         for fila in self.tabla.get_children():
             self.tabla.delete(fila)
-        #end for
         for r in self.parqueadero.get_historial():
             self.tabla.insert("", "end", values=(
                 r.get_numero_ticket(), r.get_placa(), r.get_tipo(),
                 formato_fecha(r.get_hora_salida()),
                 formato_pesos(r.get_monto())))
-        #end for
         self.mostrar_mensaje(self.lbl_mensaje, "")
-    #end def
-#end class
 
 
 # --------------------------------------
@@ -662,25 +765,25 @@ class Aplicacion(tk.Tk):
         contenedor.grid_columnconfigure(0, weight=1)
 
         self.pantallas = {}
-        clases = {"principal": PantallaPrincipal, "entrada": PantallaEntrada, "salida": PantallaSalida, "admin": PantallaAdmin}
+        clases = {
+            "principal": PantallaPrincipal,
+            "entrada": PantallaEntrada,
+            "salida": PantallaSalida,
+            "admin": PantallaAdmin,
+        }
         for nombre, clase in clases.items():
             pantalla = clase(contenedor, self, parqueadero)
             pantalla.grid(row=0, column=0, sticky="nsew")
             self.pantallas[nombre] = pantalla
-        #end for
 
         self.protocol("WM_DELETE_WINDOW", self.cerrar)
         self.mostrar("principal")
-    #end def
 
     def mostrar(self, nombre):
         pantalla = self.pantallas[nombre]
         pantalla.actualizar()
         pantalla.tkraise()
-    #end def
 
     def cerrar(self):
         self.parqueadero.guardar()
         self.destroy()
-    #end def
-#end class
